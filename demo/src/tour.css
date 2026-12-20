@@ -1,0 +1,70 @@
+.tour, .tour-block { position: absolute; inset: 0; z-index: 70; }
+.tour { pointer-events: none; }
+.tour-shade, .tour-tip { pointer-events: auto; }
+.tour-block { background: transparent; }
+/* Only appears if the highlighted element can't be found for 1.5 s, so the user is never stuck. */
+.tour-skip.late { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); background: #fff; border-radius: 18px; padding: 9px 16px; box-shadow: 0 6px 20px #0003; color: var(--ink); font-weight: 600; opacity: 0; animation: fade .3s 1.5s forwards; }
+.tour-shade { position: absolute; background: transparent; }
+.tour-shade.clear { background: transparent; }
+.tour-hole { position: absolute; pointer-events: none; box-shadow: 0 0 0 3px #fff, 0 0 0 9999px #0f1420a6; transition: left .25s, top .25s, width .25s, height .25s; }
+.tour-hole.pulse::after { content: ''; position: absolute; inset: -3px; border-radius: inherit; border: 3px solid #7aa2ff; animation: ring 1.4s ease-out infinite; }
+@keyframes ring { from { transform: scale(1); opacity: 1; } to { transform: scale(1.18); opacity: 0; } }
+.tour-num { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: #ffb020; color: #1a1300; font-size: 13px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 3px #fff, 0 4px 10px #0004; pointer-events: none; animation: pop .3s cubic-bezier(.2,.9,.3,1.4); }
+.tour-hand { position: absolute; color: #fff; fill: #ffb020; pointer-events: none; filter: drop-shadow(0 3px 4px #0006); animation: tap 1.2s ease-in-out infinite; }
+@keyframes tap { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-4px, -8px); } }
+.tour-tip { position: absolute; left: 14px; right: 14px; background: #fff; border-radius: 20px; padding: 14px 16px 16px; box-shadow: 0 16px 40px #0005; animation: tip .3s ease; }
+.tour-tip b { display: block; font-size: 16px; margin-top: 4px; }
+.tour-tip p { font-size: 13px; color: #4b5563; margin-top: 3px; line-height: 1.4; }
+.tour-arrow { position: absolute; width: 16px; height: 16px; background: #fff; transform: rotate(45deg); border-radius: 3px; }
+.tour-tip.below .tour-arrow { top: -6px; }
+.tour-tip.above .tour-arrow { bottom: -6px; }
+.tour-count { font-size: 11px; font-weight: 700; color: var(--blue); background: #e8eeff; border-radius: 10px; padding: 2px 8px; }
+.tour-skip { font-size: 12px; color: var(--mut); padding: 4px; }
+.tour-dots { display: flex; gap: 5px; margin-top: 12px; }
+.tour-dots i { flex: 1; height: 4px; border-radius: 2px; background: #e3e7ee; }
+.tour-dots i.done { background: var(--blue); }
+.tour-dots i.cur { background: #ffb020; }
+.tour-next { margin-top: 12px; height: 42px; }
+
+/* products list */
+.plist-head { display: flex; align-items: center; justify-content: space-between; margin: 8px 2px 12px; }
+.plist-head b { font-size: 15px; }
+.pitem { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 10px; margin-bottom: 10px; text-align: left; animation: tip .35s; }
+.pitem .grow b { display: flex; align-items: center; gap: 6px; font-size: 14.5px; }
+.pitem .grow small { margin-top: 3px; }
+.pprice { font-weight: 700; font-size: 14px; margin-top: 6px; display: block; }
+.exbadge { font-size: 9.5px; font-weight: 700; color: #9a5b00; background: #fff1d6; border-radius: 8px; padding: 2px 7px; }
+.pdel { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #6b7280; flex: none; }
+.pdel:hover { background: #fdecec; color: #dc2626; }
+.pconfirm { display: flex; gap: 8px; margin: -4px 0 12px; animation: tip .2s; }
+.pconfirm button { flex: 1; height: 38px; border-radius: 19px; font-size: 13px; font-weight: 600; border: 1px solid var(--line); background: #fff; }
+.pconfirm .del { background: #dc2626; color: #fff; border-color: #dc2626; }
+.btn.example { background: #fff7e6; border: 1.5px dashed #f0b44c; color: #8a5300; margin-top: 10px; height: 46px; font-size: 14px; }
+.np-photo { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 16px; padding: 10px; background: #fafbfc; }
+.np-photo .addmore { width: 64px; height: 64px; border-radius: 14px; border: 1.5px dashed #cfd5df; display: grid; place-items: center; color: var(--mut); }
+.np-photo small { font-size: 11px; }
+.exbanner { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8a5300; background: #fff7e6; border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; }
+.sel.filled { color: var(--ink); }
+.sheetsum { font-size: 12px; color: var(--green); font-weight: 600; }
+
+/* product detail */
+.pitem { cursor: pointer; }
+.pitem:active { transform: scale(.99); }
+.pd { background: #fff; padding: 6px 18px 130px; }
+.pd-hero { position: relative; display: flex; justify-content: center; padding: 8px 0 18px; }
+.pd-hero svg { box-shadow: 0 14px 34px #10182822; }
+.pd-ex { position: absolute; top: 18px; right: 70px; font-size: 11px; }
+.pd-title { font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
+.pd-price { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }
+.pd-price b { font-size: 22px; color: var(--blue); }
+.pd-stock { font-size: 11.5px; font-weight: 600; border-radius: 10px; padding: 3px 9px; }
+.pd-stock.in { color: #15803d; background: #e9f8ef; }
+.pd-stock.out { color: #b91c1c; background: #fdecec; }
+.pd-desc { font-size: 13.5px; line-height: 1.55; color: #2b3240; margin-bottom: 14px; }
+.pd-card { border: 1px solid var(--line); box-shadow: none; padding: 14px; }
+.pd-rows { display: flex; flex-direction: column; gap: 10px; }
+.pd-rows span { font-size: 13.5px; font-weight: 500; }
+.pd-tags { margin: 2px 0 6px; }
+.pd-ai { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #2b3240; background: #eef3ff; border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.pd-ai svg { color: var(--blue); flex: none; }
+.pd-del { margin-top: 14px; border: 1px solid #f3c6c6; color: #dc2626; background: #fff; height: 44px; }

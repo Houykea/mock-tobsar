@@ -38,7 +38,7 @@ b { font-weight: 600; }
 }
 
 /* status bar */
-.status { position: absolute; top: 0; left: 0; right: 0; height: 50px; z-index: 30; display: flex; align-items: center; justify-content: space-between; padding: 4px 30px 0 40px; pointer-events: none; }
+.status { position: absolute; top: 0; left: 0; right: 0; height: 50px; z-index: 50; display: flex; align-items: center; justify-content: space-between; padding: 4px 30px 0 40px; pointer-events: none; }
 .time { font-weight: 600; font-size: 16px; letter-spacing: -.2px; }
 .island { position: absolute; left: 50%; top: 11px; transform: translateX(-50%); width: 122px; height: 34px; background: #000; border-radius: 20px; }
 .sicons { display: flex; align-items: center; gap: 6px; fill: var(--ink); }

@@ -2,10 +2,19 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Bell, Crown, Sparkles, BellOff, X, ChevronRight, ChevronDown, ChevronLeft, ChevronUp, Calendar, House,
   MessageCircle, ShoppingBag, LayoutGrid, Store, Search, Plus, Camera, Link, Info, Trash2, CloudOff, RotateCw,
-  ChartLine, Bot, Tv, MessagesSquare, Settings, History, Tag, ImagePlus, Maximize2, Minus, BookOpen,
+  Bot, Tv, MessagesSquare, Settings, History, Tag, ImagePlus, Maximize2, Minus, BookOpen,
   SlidersHorizontal, Cloud, CircleCheck, User, Hand, Languages, Smile, MapPin, Truck, CircleHelp, Check, Star,
   Inbox as InboxIcon, MessageSquareReply, ArrowLeftRight,
 } from 'lucide-react';
+import { Header, Brand, Toggle } from './ui.jsx';
+import { track } from './analytics.js';
+import {
+  doneCount, nextStep, reminderFor, SetupChecklist, ConnectChannel, QuickFacts, TestChat,
+  HelpSheet, PushBanner, TestPanel,
+} from './onboarding.jsx';
+import { AuthScreen } from './auth.jsx';
+import { Settings as SettingsScreen, BusinessProfile, businessOf } from './settings.jsx';
+import { Spotlight, TOUR, EXAMPLE_PRODUCT, ProductArt } from './tour.jsx';
 
 /* ---------- small building blocks ---------- */
 
@@ -16,36 +25,7 @@ const SalesIcon = ({ size = 22, filled }) => (
   </svg>
 );
 
-const Brand = ({ name, size = 34 }) => {
-  const s = { width: size, height: size };
-  if (name === 'Facebook')
-    return <svg {...s} viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#1877F2" /><path d="M24.5 23.2l.8-5.2h-5v-3.4c0-1.4.7-2.8 2.9-2.8h2.3V7.4s-2-.4-4-.4c-4.1 0-6.8 2.5-6.8 7v4h-4.5v5.2h4.5V36h5.6V23.2z" fill="#fff" /></svg>;
-  if (name === 'Telegram')
-    return <svg {...s} viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#2AABEE" /><path d="M8.2 17.6l17.4-6.7c.8-.3 1.5.2 1.3 1.4l-3 14c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.5.4-.9.4l.3-4.6 8.4-7.6c.4-.3-.1-.5-.6-.2l-10.4 6.5-4.5-1.4c-1-.3-1-1 .3-1.4z" fill="#fff" /></svg>;
-  if (name === 'Instagram')
-    return <svg {...s} viewBox="0 0 36 36"><defs><radialGradient id="ig" cx="30%" cy="107%" r="150%"><stop offset="0" stopColor="#fdf497" /><stop offset=".05" stopColor="#fdf497" /><stop offset=".45" stopColor="#fd5949" /><stop offset=".6" stopColor="#d6249f" /><stop offset=".9" stopColor="#285AEB" /></radialGradient></defs><rect width="36" height="36" rx="9" fill="url(#ig)" /><rect x="8" y="8" width="20" height="20" rx="6" fill="none" stroke="#fff" strokeWidth="2.4" /><circle cx="18" cy="18" r="4.6" fill="none" stroke="#fff" strokeWidth="2.4" /><circle cx="24" cy="12" r="1.4" fill="#fff" /></svg>;
-  if (name === 'TikTok')
-    return <svg {...s} viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#000" /><path d="M20.2 9h3c.2 2.1 1.6 3.6 3.6 3.8v3a7 7 0 01-3.6-1.1v6.1a5.6 5.6 0 11-5.6-5.6c.3 0 .6 0 .9.1v3.1a2.6 2.6 0 102 2.5V9z" fill="#fff" /></svg>;
-  return null;
-};
-
-const Toggle = ({ on, onChange, variant }) => (
-  <button className={`toggle ${on ? 'on' : ''} ${variant || ''}`} onClick={() => onChange(!on)} aria-pressed={on}><i /></button>
-);
-
 const Avatar = () => <div className="avatar" />;
-
-function Header({ title, onBack, backIcon = 'back', right, align = 'center', white }) {
-  return (
-    <div className={`hdr ${align} ${white ? 'white' : ''}`}>
-      {onBack && (
-        <button className="rbtn" onClick={onBack}>{backIcon === 'close' ? <X size={20} /> : <ChevronLeft size={22} />}</button>
-      )}
-      <h1>{title}</h1>
-      <div className="hdr-right">{right}</div>
-    </div>
-  );
-}
 
 /* ---------- bottom navigation, FAB and grid menu ---------- */
 
@@ -62,7 +42,7 @@ function TabBar({ tab, go, menuOpen, setMenuOpen }) {
         {tabs.map(([k, Icon, label]) => {
           const act = tab === k;
           return (
-            <button key={k} className={`tab ${act ? 'act' : ''}`} onClick={() => go(k)}>
+            <button key={k} className={`tab ${act ? 'act' : ''}`} onClick={() => go(k)} data-tour={`tab-${k}`}>
               {Icon ? <Icon size={22} strokeWidth={1.8} fill={act ? 'currentColor' : 'none'} color="currentColor" className={act ? 'filled' : ''} /> : <SalesIcon filled={act} />}
               <span>{label}</span>
             </button>
@@ -78,11 +58,9 @@ function TabBar({ tab, go, menuOpen, setMenuOpen }) {
 
 function GridMenu({ close, push, toast }) {
   const items = [
-    ['Analytics', ChartLine, () => toast('Analytics coming soon')],
     ['Auto-Replies', Bot, () => push('ai')],
     ['Live selling', Tv, () => toast('Live selling coming soon')],
     ['Comments', MessagesSquare, () => toast('No comments yet')],
-    ['Settings', Settings, () => push('ai')],
   ];
   return (
     <>
@@ -129,15 +107,18 @@ function Home({ s, set, push }) {
   const [tip, setTip] = useState(0);
   const [hidden, setHidden] = useState(false);
   const more = TIPS.length - 1 - tip;
+  const done = doneCount(s);
+  const next = nextStep(s);
   return (
     <>
       <div className="homehdr">
         <Avatar />
         <div className="who">
-          <div className="name">Yijia <span className="protag"><Crown size={10} fill="currentColor" /> PRO TRIAL</span></div>
+          <div className="name">{businessOf(s).name} <span className="protag"><Crown size={10} fill="currentColor" /> PRO TRIAL</span></div>
           <div className="mode"><Sparkles size={11} color="#22a55b" /> {['Suggests replies', 'Sends simple replies', 'Replies on its own'][s.mode]}</div>
         </div>
-        <button className="rbtn"><Bell size={19} /></button>
+        <button className="rbtn" aria-label="Settings" onClick={() => push('settings')}><Settings size={19} /></button>
+        <button className="rbtn" aria-label="Notifications"><Bell size={19} /></button>
       </div>
       <div className="scroll">
         <h2 className="greet">Good afternoon</h2>
@@ -154,18 +135,20 @@ function Home({ s, set, push }) {
           </div>
         )}
 
-        <button className="card setup" onClick={() => push('setup')}>
-          <svg width="36" height="36" viewBox="0 0 36 36" className="ring">
-            <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e4e8f0" strokeWidth="3" />
-            <circle cx="18" cy="18" r="15.5" fill="none" stroke="#1f4fe6" strokeWidth="3" strokeLinecap="round"
-              strokeDasharray={`${(s.done / 6) * 97.4} 97.4`} transform="rotate(-90 18 18)" />
-          </svg>
-          <div className="grow">
-            <b>Finish setup: {s.done} of 6</b>
-            <small>Next: {s.channel ? 'Add your products' : 'Connect where customers message you'}</small>
-          </div>
-          <ChevronRight size={18} color="#8a93a3" />
-        </button>
+        {next && (
+          <button className="card setup" onClick={() => { track('setup_card_tapped', { from: 'home' }); push('setup'); }}>
+            <svg width="36" height="36" viewBox="0 0 36 36" className="ring">
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e4e8f0" strokeWidth="3" />
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#1f4fe6" strokeWidth="3" strokeLinecap="round"
+                strokeDasharray={`${(done / 6) * 97.4} 97.4`} transform="rotate(-90 18 18)" />
+            </svg>
+            <div className="grow">
+              <b>Finish setup: {done} of 6</b>
+              <small>Next: {next.title} · {next.time}</small>
+            </div>
+            <ChevronRight size={18} color="#8a93a3" />
+          </button>
+        )}
 
         {!hidden && (
           <div className="card help">
@@ -179,7 +162,7 @@ function Home({ s, set, push }) {
               <small className="muted">Add it once and your AI answers it for you.</small>
             </div>
             <div className="helpbtns">
-              <button className="btn blue" onClick={() => push('knowledge')}>Add</button>
+              <button className="btn blue" onClick={() => push('quickfacts')}>Add</button>
               <button className="btn outline" onClick={() => (tip < TIPS.length - 1 ? setTip(tip + 1) : setHidden(true))}>Later</button>
             </div>
             <button className="notmine" onClick={() => setHidden(true)}>Not for my shop</button>
@@ -218,8 +201,9 @@ function Home({ s, set, push }) {
 
 /* ---------- INBOX ---------- */
 
-function Inbox({ go }) {
+function Inbox({ go, s, openStep }) {
   const [f, setF] = useState(null);
+  const r = s.chatReminder;
   const chips = [
     ['Needs reply', MessageSquareReply],
     ['Unread', InboxIcon],
@@ -238,15 +222,18 @@ function Inbox({ go }) {
       </div>
       <div className="scroll whitebg">
         {!f && (
-          <div className="convo">
+          <button className="convo" style={{ width: '100%' }} onClick={() => r && openStep(r.stepId, 'chat')}>
             <div className="tobsar"><Bot size={18} /></div>
             <div className="grow">
-              <div className="row" style={{ gap: 6 }}><b>TobSar</b><span className="official">Official</span></div>
-              <small className="muted">Ask us anything · 8:00-21:00</small>
+              <div className="row" style={{ gap: 6 }}><b>TobSar</b><span className="official">Official</span>{r && <small className="muted" style={{ marginLeft: 'auto' }}>now</small>}</div>
+              {r
+                ? <small className="ellip" style={{ color: 'var(--ink)', fontWeight: 600 }}>{r.title}: {r.body}</small>
+                : <small className="muted">Ask us anything · 8:00-21:00</small>}
             </div>
-          </div>
+            {r && <span className="unread" />}
+          </button>
         )}
-        <div className="noconv">No conversations</div>
+        {!r && <div className="noconv">No conversations</div>}
       </div>
     </>
   );
@@ -254,28 +241,133 @@ function Inbox({ go }) {
 
 /* ---------- PRODUCTS ---------- */
 
-function Products({ go, push }) {
+function Products({ s, set, go, push }) {
+  const [confirm, setConfirm] = useState(null);
+  const list = s.productList;
+  const startNew = (example) => { set({ npDraft: example ? EXAMPLE_PRODUCT : null }); push('newproduct'); };
+  const remove = (id) => {
+    const p = list.find((x) => x.id === id);
+    track('product_deleted', { example: !!p?.example });
+    const productList = list.filter((x) => x.id !== id);
+    set({ productList, steps: productList.length ? s.steps : { ...s.steps, product: false }, toast: 'Product deleted' });
+    setConfirm(null);
+  };
+
   return (
     <>
       <Header title="Products" align="left" white onBack={() => go('home')}
-        right={<><button className="rbtn"><Search size={19} /></button><button className="rbtn blue-ic" onClick={() => push('newproduct')}><Plus size={20} /></button></>} />
-      <div className="scroll whitebg products">
-        <div className="illus">
-          <div className="illus-img"><Camera size={26} color="#fff" fill="#1f4fe6" strokeWidth={1.5} /></div>
-          <div className="illus-lines"><i /><i /><i /><i /></div>
+        right={<><button className="rbtn" aria-label="Search"><Search size={19} /></button><button className="rbtn blue-ic" aria-label="Add product" onClick={() => startNew(false)}><Plus size={20} /></button></>} />
+      {list.length > 0 ? (
+        <div className="scroll whitebg">
+          <div className="plist-head"><b>{list.length} product{list.length > 1 ? 's' : ''}</b><button className="addlink" onClick={() => startNew(false)}><Plus size={14} /> Add</button></div>
+          {list.map((p, i) => (
+            <React.Fragment key={p.id}>
+              <div className="pitem" data-tour={i === 0 ? 'product-0' : undefined} role="button" tabIndex={0}
+                onClick={() => { track('product_viewed', { example: !!p.example }); set({ viewProduct: p.id }); push('productdetail'); }}>
+                <ProductArt size={64} />
+                <div className="grow">
+                  <b>{p.title} {p.example && <span className="exbadge">Example</span>}</b>
+                  <small className="muted">{[p.category, p.colors?.join(', ')].filter(Boolean).join(' · ')}</small>
+                  <span className="pprice">${Number(p.price || 0).toFixed(2)} <small className="muted" style={{ display: 'inline', fontWeight: 400 }}>· {p.stock} in stock</small></span>
+                </div>
+                <button className="pdel" aria-label={`Delete ${p.title}`} onClick={(e) => { e.stopPropagation(); setConfirm(confirm === p.id ? null : p.id); }}><Trash2 size={17} /></button>
+              </div>
+              {confirm === p.id && (
+                <div className="pconfirm">
+                  <button onClick={() => setConfirm(null)}>Keep</button>
+                  <button className="del" onClick={() => remove(p.id)}>Delete</button>
+                </div>
+              )}
+            </React.Fragment>
+          ))}
         </div>
-        <h2>Add your first product</h2>
-        <p className="muted">Snap a photo. AI fills in the name, colours and description for you.</p>
-        <button className="btn blue big" onClick={() => push('newproduct')}><Camera size={17} /> Take a photo</button>
-        <button className="btn whitepill" onClick={() => push('newproduct')}>Choose from photos</button>
-        <button className="weblink">
-          <span className="linkic"><Link size={15} /></span>
-          <div className="grow"><b>Have a website or online menu?</b><small className="muted">Bring all your products in from one link</small></div>
-          <ChevronRight size={16} color="#8a93a3" />
-        </button>
-        <button className="typeit" onClick={() => push('newproduct')}>Type it in myself</button>
-        <div className="infonote"><Info size={12} /> Your AI can only quote prices and stock for products you add.</div>
-        <button className="deleted"><Trash2 size={13} /> Deleted products</button>
+      ) : (
+        <div className="scroll whitebg products">
+          <div className="illus">
+            <div className="illus-img"><Camera size={26} color="#fff" fill="#1f4fe6" strokeWidth={1.5} /></div>
+            <div className="illus-lines"><i /><i /><i /><i /></div>
+          </div>
+          <h2>Add your first product</h2>
+          <p className="muted">Snap a photo. AI fills in the name, colours and description for you.</p>
+          <button className="btn blue big" onClick={() => startNew(false)}><Camera size={17} /> Take a photo</button>
+          <button className="btn example" data-tour="add-example" onClick={() => { track('example_product_opened'); startNew(true); }}><Sparkles size={15} /> Try an example</button>
+          <button className="btn whitepill" onClick={() => startNew(false)}>Choose from photos</button>
+          <button className="typeit" onClick={() => startNew(false)}>Type it in myself</button>
+          <div className="infonote"><Info size={12} /> Your AI can only quote prices and stock for products you add.</div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ---------- PRODUCT DETAIL ---------- */
+
+const COLOR_HEX = { Black: '#111', White: '#fff', Grey: '#9aa1ad', Navy: '#1e2a5a', Red: '#e5383b', Blue: '#2563eb', Green: '#22a55b' };
+
+function ProductDetail({ s, set, back }) {
+  const p = s.productList.find((x) => x.id === s.viewProduct);
+  const [confirm, setConfirm] = useState(false);
+  if (!p) {
+    return (<><Header title="Product" onBack={back} /><div className="empty"><p>This product was deleted.</p></div></>);
+  }
+  const remove = () => {
+    const productList = s.productList.filter((x) => x.id !== p.id);
+    track('product_deleted', { example: !!p.example, from: 'detail' });
+    set({ productList, viewProduct: null, steps: productList.length ? s.steps : { ...s.steps, product: false }, toast: 'Product deleted' });
+    back();
+  };
+  const rows = [
+    ['Category', [p.category, p.sub].filter(Boolean).join(' › ')],
+    ['Condition', p.condition],
+    ['Brand', p.brand],
+    ['Sells on', s.channel],
+  ].filter(([, v]) => v);
+
+  return (
+    <>
+      <Header title="Product details" onBack={back} />
+      <div className="scroll pd">
+        <div className="pd-hero">
+          <ProductArt size={180} radius={24} />
+          {p.example && <span className="exbadge pd-ex">Example</span>}
+        </div>
+
+        <div data-tour="pd-info">
+          <h2 className="pd-title">{p.title}</h2>
+          <div className="pd-price">
+            <b>${Number(p.price || 0).toFixed(2)}</b>
+            <span className={`pd-stock ${p.stock > 0 ? 'in' : 'out'}`}>{p.stock > 0 ? `${p.stock} in stock` : 'Out of stock'}</span>
+          </div>
+          {p.desc && <p className="pd-desc">{p.desc}</p>}
+
+          {(p.colors?.length > 0 || p.sizes?.length > 0) && (
+            <div className="card pd-card">
+              {p.colors?.length > 0 && (<><small className="muted">Colours</small>
+                <div className="tagwrap" style={{ marginTop: 8 }}>{p.colors.map((c) => <span key={c} className="ptag"><i className="cdot" style={{ background: COLOR_HEX[c] }} /> {c}</span>)}</div></>)}
+              {p.sizes?.length > 0 && (<><small className="muted" style={{ marginTop: 12 }}>Sizes</small>
+                <div className="tagwrap" style={{ marginTop: 8 }}>{p.sizes.map((z) => <span key={z} className="ptag sz">{z}</span>)}</div></>)}
+            </div>
+          )}
+
+          {rows.length > 0 && (
+            <div className="card pd-card pd-rows">
+              {rows.map(([k, v]) => <div key={k} className="row between"><small className="muted">{k}</small><span>{v}</span></div>)}
+            </div>
+          )}
+
+          {p.tags?.length > 0 && <div className="tagwrap pd-tags">{p.tags.map((t) => <span key={t} className="ptag on">{t}</span>)}</div>}
+        </div>
+
+        <div className="pd-ai"><Sparkles size={14} /> Your AI uses these details to answer customers.</div>
+
+        {confirm ? (
+          <div className="pconfirm" style={{ marginTop: 14 }}>
+            <button onClick={() => setConfirm(false)}>Keep</button>
+            <button className="del" onClick={remove}>Delete</button>
+          </div>
+        ) : (
+          <button className="btn pd-del" onClick={() => setConfirm(true)}><Trash2 size={15} /> Delete product</button>
+        )}
       </div>
     </>
   );
@@ -309,148 +401,77 @@ function Sales({ toast }) {
   );
 }
 
-/* ---------- SETUP CHECKLIST ---------- */
-
-function Setup({ s, push, back, toast }) {
-  const Step = ({ n, t, onClick }) => (
-    <button className="step" onClick={onClick}>
-      <span className="num">{n}</span><b className="grow">{t}</b><ChevronRight size={18} color="#8a93a3" />
-    </button>
-  );
-  return (
-    <>
-      <Header title="Set up your AI Assistant" onBack={back} />
-      <div className="scroll setupscr">
-        <div className="row between">
-          <h2 className="donecount">{s.done} of 6 done</h2>
-          <span className="probadge"><Crown size={12} /> Pro · starts when you connect</span>
-        </div>
-        <div className="progress"><i style={{ width: `${(s.done / 6) * 100}%` }} /></div>
-
-        <div className="doneitem"><span className="chk"><Check size={12} strokeWidth={3} /></span><s>1 · Account made</s></div>
-        {s.channel ? (
-          <div className="doneitem"><span className="chk"><Check size={12} strokeWidth={3} /></span><s>2 · {s.channel} connected</s></div>
-        ) : (
-          <div className="step current">
-            <div className="row start">
-              <span className="num blue">2</span>
-              <div>
-                <b>Connect where customers message you</b>
-                <p>Facebook, Instagram or Telegram, so your AI can answer them · About 1 min</p>
-              </div>
-            </div>
-            <button className="btn blue tall" onClick={() => push('channels')}>Connect</button>
-          </div>
-        )}
-        {s.products > 0 ? (
-          <div className="doneitem"><span className="chk"><Check size={12} strokeWidth={3} /></span><s>3 · Products added</s></div>
-        ) : <Step n={3} t="Add your products" onClick={() => push('newproduct')} />}
-
-        <div className="step block">
-          <div className="row start">
-            <span className="num">4</span>
-            <div><b>Shop knowledge</b><p>0 of 3 needed</p></div>
-          </div>
-          <div className="know3">
-            <button onClick={() => push('knowledge')}><Tag size={16} color="#1f4fe6" />Prices</button>
-            <button onClick={() => push('knowledge')}><Truck size={16} color="#1f4fe6" />Delivery &amp; pay on arrival</button>
-            <button onClick={() => push('knowledge')}><MapPin size={16} color="#1f4fe6" />Location</button>
-          </div>
-          <button className="later" onClick={() => push('knowledge')}>Later is fine: QR code, hours, contacts <ChevronRight size={13} /></button>
-        </div>
-
-        <Step n={5} t="Try a test message" onClick={() => toast('Test message sent to your AI')} />
-        <Step n={6} t="Turn on “AI is replying”" onClick={() => push('ai')} />
-        <p className="stuck"><CircleHelp size={14} /> Stuck? Tell us what’s in the way</p>
-      </div>
-    </>
-  );
-}
-
-/* ---------- CONNECTED CHANNELS ---------- */
-
-function Channels({ s, set, back }) {
-  const list = ['Facebook', 'Telegram', 'Instagram', 'TikTok'];
-  return (
-    <>
-      <Header title="Connected channels" onBack={back} />
-      <div className="scroll">
-        <div className="lbl-sec">Sales channels</div>
-        <div className="card list">
-          {list.map((n) => {
-            const on = s.channel === n;
-            return (
-              <div key={n} className="chrow">
-                <Brand name={n} />
-                <div className="grow"><b>{n}</b><small className="muted">{on ? 'Connected' : 'Not connected'}</small></div>
-                <button className={`connect ${on ? 'ok' : ''}`}
-                  onClick={() => set(on ? { channel: null, done: s.done - 1 } : { channel: n, done: s.channel ? s.done : s.done + 1, toast: `${n} connected` })}>
-                  {on ? 'Connected' : 'Connect'}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-        <p className="foot">Connect your sales channels. Each platform supports multiple accounts.</p>
-        <div className="lbl-sec">Payment check</div>
-        <div className="card chrow solo">
-          <span className="aba">ABA</span>
-          <div className="grow"><b>ABA PayWay</b><small className="muted ellip">Confirm slips with ABA’s own payment system</small></div>
-          <span className="setup-pill">Set up</span><ChevronRight size={16} color="#8a93a3" />
-        </div>
-      </div>
-    </>
-  );
-}
-
 /* ---------- NEW PRODUCT ---------- */
 
 const COLORS = [['Black', '#111'], ['White', '#fff'], ['Grey', '#9aa1ad'], ['Navy', '#1e2a5a'], ['Red', '#e5383b'], ['Blue', '#2563eb'], ['Green', '#22a55b']];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
-function NewProduct({ s, set, back }) {
+function NewProduct({ s, set, back, go }) {
+  // A draft (e.g. the tour's example product) arrives pre-filled; it is consumed once.
+  const [d] = useState(() => s.npDraft || {});
+  useEffect(() => { if (s.npDraft) set({ npDraft: null }); }, []);
+  const isExample = !!d.example;
+
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const [desc, setDesc] = useState('');
-  const [tags, setTags] = useState([]);
-  const [price, setPrice] = useState('');
-  const [stock, setStock] = useState(0);
-  const [colors, setColors] = useState([]);
-  const [sizes, setSizes] = useState([]);
+  const [title, setTitle] = useState(d.title || '');
+  const [desc, setDesc] = useState(d.desc || '');
+  const [brand, setBrand] = useState(d.brand || '');
+  const [tags, setTags] = useState(d.tags || []);
+  const [price, setPrice] = useState(d.price || '');
+  const [stock, setStock] = useState(d.stock || 0);
+  const [colors, setColors] = useState(d.colors || []);
+  const [sizes, setSizes] = useState(d.sizes || []);
   const tog = (arr, setArr, v) => setArr(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const can = title.trim().length > 0;
-  const save = () => {
+
+  const create = () => {
     if (!can) return set({ toast: 'Add a product title first' });
-    set({ products: s.products + 1, done: s.products ? s.done : s.done + 1, toast: 'Product saved' });
-    back();
+    const product = {
+      id: Date.now(), title: title.trim(), desc, brand, tags, price, stock, colors, sizes,
+      category: d.category || '', sub: d.sub || '', condition: d.condition || '', example: isExample,
+    };
+    set({ productList: [product, ...s.productList], steps: { ...s.steps, product: true }, toast: isExample ? 'Example created. Delete it anytime.' : 'Product created' });
+    track('product_created', { example: isExample });
+    if (!s.steps.product) track('step_completed', { step: 'product' });
+    go('products');
   };
+
   return (
     <>
-      <Header title="New Product" onBack={back} backIcon="close" right={<button className={`savebtn ${can ? 'ready' : ''}`} onClick={save}>Save</button>} />
+      <Header title="New Product" onBack={back} backIcon="close"
+        right={<span data-tour="np-create"><button className={`savebtn ${can ? 'ready' : ''}`} onClick={create}>Create</button></span>} />
       <div className="scroll np">
-        <button className="addphotos">
-          <span className="ap-ic"><ImagePlus size={18} /></span>
-          <b>Add photos</b>
-          <small>AI drafts the title and details from your photos</small>
-        </button>
-        <p className="fromweb"><Link size={12} /> Or bring products from your website</p>
+        <div data-tour="np-example">
+          {isExample && <div className="exbanner"><Sparkles size={14} /> Example product. Edit anything, or delete it later.</div>}
+          {isExample ? (
+            <div className="np-photo">
+              <ProductArt size={64} />
+              <span className="addmore"><ImagePlus size={18} /></span>
+              <small className="muted grow">1 photo · AI filled the details</small>
+            </div>
+          ) : (
+            <button className="addphotos">
+              <span className="ap-ic"><ImagePlus size={18} /></span>
+              <b>Add photos</b>
+              <small>AI drafts the title and details from your photos</small>
+            </button>
+          )}
+          <input className="ptitle" placeholder="Product title" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <div className="row start">
+            <textarea className="pdesc" rows={2} placeholder="Describe your product — AI uses this to answer customer questions." value={desc} onChange={(e) => setDesc(e.target.value)} />
+            <span className="expand"><Maximize2 size={13} /></span>
+          </div>
+        </div>
 
-        <div className="grid2">
+        {!isExample && <p className="fromweb"><Link size={12} /> Or bring products from your website</p>}
+
+        <div className="grid2" style={{ marginTop: 22 }}>
           <div><label>Store</label><div className="sel dark"><span className="ylogo">Y</span> Yijia</div></div>
           <div><label>Channels</label><div className="sel"><span className="ellip grow">{s.channel || 'No channels connected'}</span><ChevronDown size={15} /></div></div>
-        </div>
-
-        <input className="ptitle" placeholder="Product title" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <div className="row start">
-          <textarea className="pdesc" rows={2} placeholder="Describe your product — AI uses this to answer customer questions." value={desc} onChange={(e) => setDesc(e.target.value)} />
-          <span className="expand"><Maximize2 size={13} /></span>
-        </div>
-
-        <div className="grid2">
-          <div><label>Category</label><div className="sel">Select<ChevronRight size={15} /></div></div>
-          <div><label>Sub-category</label><div className="sel">Choose a category<ChevronRight size={15} /></div></div>
-          <div><label>Condition</label><div className="sel">Select<ChevronRight size={15} /></div></div>
-          <div><label>Brand</label><input className="sel" placeholder="Brand on the item" /></div>
+          <div><label>Category</label><div className={`sel ${d.category ? 'filled' : ''}`}>{d.category || 'Select'}<ChevronRight size={15} /></div></div>
+          <div><label>Sub-category</label><div className={`sel ${d.sub ? 'filled' : ''}`}>{d.sub || 'Choose a category'}<ChevronRight size={15} /></div></div>
+          <div><label>Condition</label><div className={`sel ${d.condition ? 'filled' : ''}`}>{d.condition || 'Select'}<ChevronRight size={15} /></div></div>
+          <div><label>Brand</label><input className="sel filled" placeholder="Brand on the item" value={brand} onChange={(e) => setBrand(e.target.value)} /></div>
         </div>
 
         <label>Tags</label>
@@ -462,11 +483,14 @@ function NewProduct({ s, set, back }) {
         </div>
       </div>
 
-      <div className={`psheet ${open ? 'open' : ''}`}>
+      <div className={`psheet ${open ? 'open' : ''}`} data-tour="np-price">
         {!open && <span className="handle" />}
         <button className="sheethead" onClick={() => setOpen(!open)}>
-          <Tag size={19} color={open ? '#1f4fe6' : '#6b7280'} fill={open ? '#1f4fe6' : 'none'} />
-          <b className="grow">Add price · Add stock</b>
+          <Tag size={19} color={open || price ? '#1f4fe6' : '#6b7280'} fill={open ? '#1f4fe6' : 'none'} />
+          <span className="grow">
+            <b style={{ display: 'block' }}>{price ? `$${Number(price).toFixed(2)} · ${stock} in stock` : 'Add price · Add stock'}</b>
+            {price && !open && <span className="sheetsum">Tap to edit price, stock and variants</span>}
+          </span>
           <span className="chev">{open ? <ChevronDown size={17} /> : <ChevronUp size={17} />}</span>
         </button>
         {open && (
@@ -478,7 +502,7 @@ function NewProduct({ s, set, back }) {
               <div><label>Stock</label>
                 <div className="sel stepper">
                   <button onClick={() => setStock(Math.max(0, stock - 1))} disabled={stock === 0}><Minus size={13} /></button>
-                  <span className="grow center">{stock}</span><span className="muted">pcs</span>
+                  <span className="grow center" style={{ color: 'var(--ink)' }}>{stock}</span><span className="muted">pcs</span>
                   <button onClick={() => setStock(stock + 1)}><Plus size={13} /></button>
                 </div></div>
             </div>
@@ -547,7 +571,7 @@ function AISetup({ s, set, back, initialTab }) {
           <>
             <div className="aihero">
               <svg className="sparkle" viewBox="0 0 100 100"><path d="M50 0C54 35 65 46 100 50 65 54 54 65 50 100 46 65 35 54 0 50 35 46 46 35 50 0z" fill="#fff" /></svg>
-              <div className="row between"><b>AI is {s.aiOn ? 'replying' : 'paused'}</b><Toggle on={s.aiOn} onChange={change((v) => set({ aiOn: v, done: v ? Math.max(s.done, s.done) : s.done }))} variant="onblue" /></div>
+              <div className="row between"><b>AI is {s.aiOn ? 'replying' : 'paused'}</b><Toggle on={s.aiOn} onChange={change((v) => { set({ aiOn: v, steps: v ? { ...s.steps, ai: true } : s.steps }); if (v && !s.steps.ai) track('step_completed', { step: 'ai', from: 'ai_settings' }); })} variant="onblue" /></div>
               <small>{s.channel ? `Replying on ${s.channel}` : 'No chat channel is connected yet'}</small>
               <div className="herotiles">
                 <div><b>0</b><small>Sent by AI in 7 days</small></div>
@@ -632,27 +656,147 @@ function AISetup({ s, set, back, initialTab }) {
 
 /* ---------- APP SHELL ---------- */
 
+const STORE_KEY = 'tobsar_state_v3';
+const ROOTS = ['home', 'inbox', 'products', 'sales'];
+const FRESH = {
+  signedIn: false, account: null, notif: false, channels: [], channel: null, productList: [], npDraft: null,
+  mode: 1, aiOn: false, google: true, tour: null,
+  steps: { account: true, channel: false, product: false, knowledge: false, test: false, ai: false },
+  skipped: [], facts: { prices: '', delivery: '', location: '' }, chatReminder: null, focusStep: null,
+};
+// Demo timing: the real trigger would be "no progress for 24 hours".
+const REMINDER_DELAY_MS = 20000;
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    return saved ? { ...FRESH, ...saved, toast: '', help: null } : { ...FRESH, toast: '', help: null };
+  } catch {
+    return { ...FRESH, toast: '', help: null };
+  }
+}
+
 export default function App() {
   const startAt = window.location.hash.slice(1);
-  const roots = ['home', 'inbox', 'products', 'sales'];
-  const [stack, setStack] = useState(startAt && !roots.includes(startAt) && startAt !== 'menu' ? ['home', startAt] : [roots.includes(startAt) ? startAt : 'home']);
-  const [tab, setTab] = useState(roots.includes(startAt) ? startAt : 'home');
+  const [stack, setStack] = useState(startAt && !ROOTS.includes(startAt) && startAt !== 'menu' ? ['home', startAt] : [ROOTS.includes(startAt) ? startAt : 'home']);
+  const [tab, setTab] = useState(ROOTS.includes(startAt) ? startAt : 'home');
   const [menu, setMenu] = useState(startAt === 'menu');
-  const [s, setS] = useState({ notif: false, channel: null, done: 1, products: 0, mode: 1, aiOn: true, google: true, toast: '' });
+  const [s, setS] = useState(loadState);
+  const [pushR, setPushR] = useState(null);
+  const remindedRef = useRef(false);
+
   const set = (p) => setS((o) => ({ ...o, ...p }));
   const toast = (t) => set({ toast: t });
   const push = (v) => { setMenu(false); setStack((st) => [...st, v]); };
   const back = () => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st));
   const go = (t) => { setMenu(false); setTab(t); setStack([t]); };
   const top = stack[stack.length - 1];
-  const isRoot = ['home', 'inbox', 'products', 'sales'].includes(top);
+  const isRoot = ROOTS.includes(top);
+  const done = doneCount(s);
+  const openHelp = (help) => set({ help });
+  const touring = s.signedIn && s.tour !== null;
+
+  /* ----- sign up / sign in ----- */
+  const onAuth = ({ provider, channels, name }) => {
+    const hasProducts = s.productList.length > 0;
+    set({
+      signedIn: true, account: { provider, name }, channels, channel: channels.join(' · ') || null,
+      steps: { ...s.steps, account: true, channel: channels.length > 0 || s.steps.channel },
+      tour: hasProducts ? null : 0, toast: channels.length ? `Welcome, ${name}! ${channels.join(' & ')} connected` : `Welcome, ${name}!`,
+    });
+    if (channels.length) track('step_completed', { step: 'channel', channel: channels.join('+'), via: 'signup' });
+    if (!hasProducts) track('tour_started');
+    setTab('home');
+    setStack(['home']);
+  };
+
+  /* ----- guided product tour ----- */
+  useEffect(() => {
+    if (!touring) return;
+    const i = s.tour;
+    const advance = (n) => { track('tour_step_done', { step: i + 1 }); set({ tour: n }); };
+    if (i === 0 && top === 'products') advance(1);
+    else if (i === 1 && top === 'newproduct') advance(2);
+    else if (i === 4 && top === 'products' && s.productList.some((p) => p.example)) advance(5);
+    else if (i === 5 && top === 'productdetail') advance(6);
+  }, [top, s.tour, s.productList.length]);
+
+  // Resuming after a reload: restart the tour from step 1 on Home.
+  useEffect(() => {
+    if (touring && TOUR[s.tour].screen !== top) {
+      set({ tour: s.productList.length ? null : 0 });
+      setTab('home');
+      setStack(['home']);
+    }
+  }, []);
+
+  const endTour = (completed) => {
+    track(completed ? 'tour_completed' : 'tour_skipped', { at: s.tour + 1 });
+    set({ tour: null, toast: completed ? 'Nice! Next: finish setup on Home' : '' });
+  };
+
+  /* ----- reminders ----- */
+  const openStep = (stepId, via) => {
+    track('reminder_tapped', { via, step: stepId });
+    setPushR(null);
+    setMenu(false);
+    set({ focusStep: stepId, chatReminder: via === 'chat' ? null : s.chatReminder });
+    setTab('home');
+    setStack(['home', 'setup']);
+  };
+
+  const sendReminder = (via) => {
+    if (!s.signedIn) return toast('Sign in first');
+    const r = reminderFor(s);
+    if (!r) return toast('Setup is already finished');
+    track('reminder_sent', { via, step: r.stepId, done });
+    if (via === 'push') setPushR(r);
+    else { set({ chatReminder: r }); setPushR({ ...r, title: 'New message from TobSar', viaChat: true }); }
+  };
+
+  useEffect(() => {
+    if (!s.signedIn || touring || done === 6 || !isRoot || remindedRef.current) return;
+    const t = setTimeout(() => { remindedRef.current = true; sendReminder('push'); }, REMINDER_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [done, top, s.signedIn, touring]);
+
+  /* ----- persistence + misc ----- */
+  useEffect(() => {
+    const { toast: _t, help: _h, ...keep } = s;
+    localStorage.setItem(STORE_KEY, JSON.stringify(keep));
+  }, [s]);
+
+  useEffect(() => { track('session_started', { done, returning: s.signedIn }); }, []);
+  useEffect(() => { if (done === 6) track('setup_finished'); }, [done === 6]);
 
   const tRef = useRef();
   useEffect(() => {
     if (!s.toast) return;
     clearTimeout(tRef.current);
-    tRef.current = setTimeout(() => set({ toast: '' }), 2000);
+    tRef.current = setTimeout(() => set({ toast: '' }), 2400);
   }, [s.toast]);
+
+  const resetAll = () => {
+    localStorage.removeItem(STORE_KEY);
+    localStorage.removeItem('tobsar_events');
+    window.location.hash = '';
+    window.location.reload();
+  };
+
+  const logout = () => {
+    track('logged_out');
+    set({ signedIn: false, tour: null });
+    setTab('home');
+    setStack(['home']);
+  };
+
+  const restartTour = () => {
+    if (!s.signedIn) return toast('Sign in first');
+    set({ productList: [], steps: { ...s.steps, product: false }, tour: 0, npDraft: null });
+    track('tour_started', { restart: true });
+    setTab('home');
+    setStack(['home']);
+  };
 
   return (
     <div className="stage">
@@ -668,15 +812,24 @@ export default function App() {
         </div>
 
         {s.toast && <div className="toast">{s.toast}</div>}
+        {pushR && (
+          <PushBanner key={pushR.title + pushR.stepId} r={pushR} onClose={() => setPushR(null)}
+            onTap={() => (pushR.viaChat ? (setPushR(null), go('inbox')) : openStep(pushR.stepId, 'push'))} />
+        )}
 
         <div className={`screen ${isRoot ? 'root' : 'pushed'}`} key={top + stack.length}>
           {top === 'home' && <Home s={s} set={set} push={push} />}
-          {top === 'inbox' && <Inbox go={go} />}
-          {top === 'products' && <Products go={go} push={push} />}
+          {top === 'inbox' && <Inbox go={go} s={s} openStep={openStep} />}
+          {top === 'products' && <Products s={s} set={set} go={go} push={push} />}
           {top === 'sales' && <Sales toast={toast} />}
-          {top === 'setup' && <Setup s={s} push={push} back={back} toast={toast} />}
-          {top === 'channels' && <Channels s={s} set={set} back={back} />}
-          {top === 'newproduct' && <NewProduct s={s} set={set} back={back} />}
+          {top === 'setup' && <SetupChecklist s={s} set={set} push={push} back={back} go={go} openHelp={openHelp} />}
+          {top === 'channels' && <ConnectChannel s={s} set={set} back={back} openHelp={openHelp} />}
+          {top === 'quickfacts' && <QuickFacts s={s} set={set} back={back} openHelp={openHelp} />}
+          {top === 'testchat' && <TestChat s={s} set={set} back={back} push={push} />}
+          {top === 'settings' && <SettingsScreen s={s} set={set} push={push} back={back} go={go} toast={toast} onLogout={logout} onDeleteAccount={resetAll} />}
+          {top === 'businessprofile' && <BusinessProfile s={s} set={set} back={back} />}
+          {top === 'productdetail' && <ProductDetail s={s} set={set} back={back} />}
+          {top === 'newproduct' && <NewProduct s={s} set={set} back={back} go={go} />}
           {top === 'ai' && <AISetup s={s} set={set} back={back} initialTab="control" />}
           {top === 'knowledge' && <AISetup s={s} set={set} back={back} initialTab="knowledge" />}
         </div>
@@ -690,8 +843,13 @@ export default function App() {
             <TabBar tab={tab} go={go} menuOpen={menu} setMenuOpen={setMenu} />
           </>
         )}
+
+        {touring && <Spotlight index={s.tour} onNext={() => (TOUR[s.tour].last ? endTour(true) : set({ tour: s.tour + 1 }))} onSkip={() => endTour(false)} />}
+        {s.help && <HelpSheet help={s.help} onClose={() => set({ help: null })} onChat={() => { set({ help: null }); track('support_opened'); go('inbox'); }} />}
+        {!s.signedIn && <AuthScreen onDone={onAuth} />}
         <div className="homebar" />
       </div>
+      <TestPanel s={s} onReset={resetAll} onRemind={sendReminder} onRestartTour={restartTour} />
     </div>
   );
 }
