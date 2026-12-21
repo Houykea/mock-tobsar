@@ -15,6 +15,9 @@ import {
 import { AuthScreen } from './auth.jsx';
 import { Settings as SettingsScreen, BusinessProfile, businessOf } from './settings.jsx';
 import { Spotlight, TOUR, EXAMPLE_PRODUCT, ProductArt } from './tour.jsx';
+import { NewProduct } from './newproduct.jsx';
+import { Convo } from './chatsim.jsx';
+import './redesign.css';
 
 /* ---------- small building blocks ---------- */
 
@@ -201,7 +204,7 @@ function Home({ s, set, push }) {
 
 /* ---------- INBOX ---------- */
 
-function Inbox({ go, s, openStep }) {
+function Inbox({ go, s, openStep, push }) {
   const [f, setF] = useState(null);
   const r = s.chatReminder;
   const chips = [
@@ -233,7 +236,17 @@ function Inbox({ go, s, openStep }) {
             {r && <span className="unread" />}
           </button>
         )}
-        {!r && <div className="noconv">No conversations</div>}
+        {!f && s.productList.length > 0 && (
+          <button className="convo" data-tour="chat-sample" style={{ width: '100%' }} onClick={() => { track('sample_chat_opened'); push('convo'); }}>
+            <div className="dara">D</div>
+            <div className="grow">
+              <div className="row" style={{ gap: 6 }}><b>Dara</b><span className="official sample">Sample</span><small className="muted" style={{ marginLeft: 'auto' }}>now</small></div>
+              <small className="ellip" style={{ color: 'var(--ink)', fontWeight: 600 }}>Hi! Is the {s.productList[0].title} still available?</small>
+            </div>
+            <span className="unread" />
+          </button>
+        )}
+        {!r && s.productList.length === 0 && <div className="noconv">No conversations</div>}
       </div>
     </>
   );
@@ -396,143 +409,6 @@ function Sales({ toast }) {
         <CloudOff size={44} strokeWidth={1.6} color="#8f97a6" />
         <p>Shop not found or not accessible.</p>
         <button className="btn dark" onClick={retry}><RotateCw size={14} className={busy ? 'spin' : ''} /> Try Again</button>
-      </div>
-    </>
-  );
-}
-
-/* ---------- NEW PRODUCT ---------- */
-
-const COLORS = [['Black', '#111'], ['White', '#fff'], ['Grey', '#9aa1ad'], ['Navy', '#1e2a5a'], ['Red', '#e5383b'], ['Blue', '#2563eb'], ['Green', '#22a55b']];
-const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-
-function NewProduct({ s, set, back, go }) {
-  // A draft (e.g. the tour's example product) arrives pre-filled; it is consumed once.
-  const [d] = useState(() => s.npDraft || {});
-  useEffect(() => { if (s.npDraft) set({ npDraft: null }); }, []);
-  const isExample = !!d.example;
-
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState(d.title || '');
-  const [desc, setDesc] = useState(d.desc || '');
-  const [brand, setBrand] = useState(d.brand || '');
-  const [tags, setTags] = useState(d.tags || []);
-  const [price, setPrice] = useState(d.price || '');
-  const [stock, setStock] = useState(d.stock || 0);
-  const [colors, setColors] = useState(d.colors || []);
-  const [sizes, setSizes] = useState(d.sizes || []);
-  const tog = (arr, setArr, v) => setArr(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
-  const can = title.trim().length > 0;
-
-  const create = () => {
-    if (!can) return set({ toast: 'Add a product title first' });
-    const product = {
-      id: Date.now(), title: title.trim(), desc, brand, tags, price, stock, colors, sizes,
-      category: d.category || '', sub: d.sub || '', condition: d.condition || '', example: isExample,
-    };
-    set({ productList: [product, ...s.productList], steps: { ...s.steps, product: true }, toast: isExample ? 'Example created. Delete it anytime.' : 'Product created' });
-    track('product_created', { example: isExample });
-    if (!s.steps.product) track('step_completed', { step: 'product' });
-    go('products');
-  };
-
-  return (
-    <>
-      <Header title="New Product" onBack={back} backIcon="close"
-        right={<span data-tour="np-create"><button className={`savebtn ${can ? 'ready' : ''}`} onClick={create}>Create</button></span>} />
-      <div className="scroll np">
-        <div data-tour="np-example">
-          {isExample && <div className="exbanner"><Sparkles size={14} /> Example product. Edit anything, or delete it later.</div>}
-          {isExample ? (
-            <div className="np-photo">
-              <ProductArt size={64} />
-              <span className="addmore"><ImagePlus size={18} /></span>
-              <small className="muted grow">1 photo · AI filled the details</small>
-            </div>
-          ) : (
-            <button className="addphotos">
-              <span className="ap-ic"><ImagePlus size={18} /></span>
-              <b>Add photos</b>
-              <small>AI drafts the title and details from your photos</small>
-            </button>
-          )}
-          <input className="ptitle" placeholder="Product title" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <div className="row start">
-            <textarea className="pdesc" rows={2} placeholder="Describe your product — AI uses this to answer customer questions." value={desc} onChange={(e) => setDesc(e.target.value)} />
-            <span className="expand"><Maximize2 size={13} /></span>
-          </div>
-        </div>
-
-        {!isExample && <p className="fromweb"><Link size={12} /> Or bring products from your website</p>}
-
-        <div className="grid2" style={{ marginTop: 22 }}>
-          <div><label>Store</label><div className="sel dark"><span className="ylogo">Y</span> Yijia</div></div>
-          <div><label>Channels</label><div className="sel"><span className="ellip grow">{s.channel || 'No channels connected'}</span><ChevronDown size={15} /></div></div>
-          <div><label>Category</label><div className={`sel ${d.category ? 'filled' : ''}`}>{d.category || 'Select'}<ChevronRight size={15} /></div></div>
-          <div><label>Sub-category</label><div className={`sel ${d.sub ? 'filled' : ''}`}>{d.sub || 'Choose a category'}<ChevronRight size={15} /></div></div>
-          <div><label>Condition</label><div className={`sel ${d.condition ? 'filled' : ''}`}>{d.condition || 'Select'}<ChevronRight size={15} /></div></div>
-          <div><label>Brand</label><input className="sel filled" placeholder="Brand on the item" value={brand} onChange={(e) => setBrand(e.target.value)} /></div>
-        </div>
-
-        <label>Tags</label>
-        <div className="tagwrap">
-          {['New arrival', 'Sale', 'Featured', 'Khmer', 'Handmade', 'COD', 'Bestseller'].map((t) => (
-            <button key={t} className={`ptag ${tags.includes(t) ? 'on' : ''}`} onClick={() => tog(tags, setTags, t)}>{t}</button>
-          ))}
-          <button className="ptag add"><Plus size={12} /> Add</button>
-        </div>
-      </div>
-
-      <div className={`psheet ${open ? 'open' : ''}`} data-tour="np-price">
-        {!open && <span className="handle" />}
-        <button className="sheethead" onClick={() => setOpen(!open)}>
-          <Tag size={19} color={open || price ? '#1f4fe6' : '#6b7280'} fill={open ? '#1f4fe6' : 'none'} />
-          <span className="grow">
-            <b style={{ display: 'block' }}>{price ? `$${Number(price).toFixed(2)} · ${stock} in stock` : 'Add price · Add stock'}</b>
-            {price && !open && <span className="sheetsum">Tap to edit price, stock and variants</span>}
-          </span>
-          <span className="chev">{open ? <ChevronDown size={17} /> : <ChevronUp size={17} />}</span>
-        </button>
-        {open && (
-          <div className="sheetbody">
-            <div className="row between"><h3>Pricing</h3><span className="usd">USD <ArrowLeftRight size={11} /></span></div>
-            <div className="grid2">
-              <div><label>Selling price</label>
-                <div className="sel"><span>$</span><input value={price} placeholder="0.00" inputMode="decimal" onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ''))} /></div></div>
-              <div><label>Stock</label>
-                <div className="sel stepper">
-                  <button onClick={() => setStock(Math.max(0, stock - 1))} disabled={stock === 0}><Minus size={13} /></button>
-                  <span className="grow center" style={{ color: 'var(--ink)' }}>{stock}</span><span className="muted">pcs</span>
-                  <button onClick={() => setStock(stock + 1)}><Plus size={13} /></button>
-                </div></div>
-            </div>
-            <button className="bluelink"><Plus size={13} /> Price for more items</button>
-            <button className="bluelink"><Plus size={13} /> Add discount or cost</button>
-
-            <div className="row between" style={{ marginTop: 22 }}>
-              <small className="muted">Key details (Optional)</small>
-              <button className="adddetail"><Plus size={13} /> Add a detail</button>
-            </div>
-            <label>Model</label>
-            <input className="sel" placeholder="Model name or number" />
-            <p className="tiny">AI answers customers based on these details. Add only what is true.</p>
-
-            <h3 style={{ marginTop: 24 }}>Variants</h3>
-            <label>Color</label>
-            <div className="hscroll">
-              {COLORS.map(([n, c]) => (
-                <button key={n} className={`ptag ${colors.includes(n) ? 'on' : ''}`} onClick={() => tog(colors, setColors, n)}>
-                  <i className="cdot" style={{ background: c }} /> {n}
-                </button>
-              ))}
-            </div>
-            <label>Size</label>
-            <div className="tagwrap">
-              {SIZES.map((z) => <button key={z} className={`ptag sz ${sizes.includes(z) ? 'on' : ''}`} onClick={() => tog(sizes, setSizes, z)}>{z}</button>)}
-              <button className="ptag add"><Plus size={12} /> Add</button>
-            </div>
-          </div>
-        )}
       </div>
     </>
   );
@@ -717,8 +593,9 @@ export default function App() {
     const advance = (n) => { track('tour_step_done', { step: i + 1 }); set({ tour: n }); };
     if (i === 0 && top === 'products') advance(1);
     else if (i === 1 && top === 'newproduct') advance(2);
-    else if (i === 4 && top === 'products' && s.productList.some((p) => p.example)) advance(5);
-    else if (i === 5 && top === 'productdetail') advance(6);
+    else if (i === 4 && top === 'products' && s.productList.length > 0) advance(5);
+    else if (i === 6 && top === 'inbox') advance(7);
+    else if (i === 7 && top === 'convo') advance(8);
   }, [top, s.tour, s.productList.length]);
 
   // Resuming after a reload: restart the tour from step 1 on Home.
@@ -819,7 +696,8 @@ export default function App() {
 
         <div className={`screen ${isRoot ? 'root' : 'pushed'}`} key={top + stack.length}>
           {top === 'home' && <Home s={s} set={set} push={push} />}
-          {top === 'inbox' && <Inbox go={go} s={s} openStep={openStep} />}
+          {top === 'inbox' && <Inbox go={go} s={s} openStep={openStep} push={push} />}
+          {top === 'convo' && <Convo s={s} set={set} back={back} push={push} />}
           {top === 'products' && <Products s={s} set={set} go={go} push={push} />}
           {top === 'sales' && <Sales toast={toast} />}
           {top === 'setup' && <SetupChecklist s={s} set={set} push={push} back={back} go={go} openHelp={openHelp} />}
