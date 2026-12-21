@@ -38,11 +38,14 @@ export const ProductArt = ({ size = 64, radius = 14 }) => (
 export const TOUR = [
   { target: 'tab-products', screen: 'home', title: 'Tap Products', body: 'Your shop’s items live here.', action: true, place: 'above' },
   { target: 'add-example', screen: 'products', title: 'Tap “Try an example”', body: 'We fill in a sample product for you.', action: true },
-  { target: 'np-example', screen: 'newproduct', title: 'All filled in', body: 'Photo, name and details. Change anything you like.' },
-  { target: 'np-price', screen: 'newproduct', title: 'Price and stock', body: 'Your AI quotes these to customers.', place: 'above' },
-  { target: 'np-create', screen: 'newproduct', title: 'Tap Create', body: 'Your first product goes live.', action: true },
-  { target: 'product-0', screen: 'products', title: 'Your first product 🎉', body: 'Tap it to see all its details.', action: true },
-  { target: 'pd-info', screen: 'productdetail', title: 'All the details', body: 'Your AI uses these to answer customers. It’s only an example. Delete it anytime.', last: true },
+  { target: 'np-example', screen: 'newproduct', title: 'Photo and name', body: 'AI filled these in. Change anything you like.' },
+  { target: 'np-price', screen: 'newproduct', title: 'Set price and stock', body: 'Your AI quotes these to customers. Only the price is up to you.' },
+  { target: 'np-create', screen: 'newproduct', title: 'Tap Create', body: 'Your product goes live and your AI can start quoting it.', action: true, place: 'above' },
+  { target: 'product-0', screen: 'products', title: 'Your first product is live 🎉', body: 'Next, see how your AI uses it to answer a customer.' },
+  { target: 'tab-inbox', screen: 'products', title: 'Tap Inbox', body: 'Customer chats arrive here.', action: true, place: 'above' },
+  { target: 'chat-sample', screen: 'inbox', title: 'Open the sample chat', body: 'A pretend customer is asking about your product.', action: true },
+  { target: 'ai-send', screen: 'convo', title: 'Your AI wrote a reply', body: 'It used your price and stock. Tap Send to approve it.', action: true },
+  { target: 'sim-done', screen: 'convo', title: 'That’s the AI reply loop', body: 'Customer asks, AI drafts, you approve. Later, turn on AI replies and it sends the easy ones for you.', last: true, place: 'above' },
 ];
 
 /* ---------- spotlight overlay ---------- */

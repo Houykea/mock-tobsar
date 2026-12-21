@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import {
   Check, ChevronRight, CircleHelp, Clock, Sparkles, MessageCircle, Tag, Truck, MapPin,
   Bot, Send, X, ArrowRight, PartyPopper, Bell, RotateCcw, Download, FlaskConical, Lock, Loader2,
 } from 'lucide-react';
 import { Header, Brand } from './ui.jsx';
 import { track, subscribe, getEvents, clearEvents, exportEvents } from './analytics.js';
+import { ChatSim, TURN_AVAILABLE, TURN_DELIVERY, TURN_LOCATION } from './chatsim.jsx';
 import './onboarding.css';
 
 /* ------------------------------------------------------------------ */
@@ -12,16 +13,18 @@ import './onboarding.css';
 /* ------------------------------------------------------------------ */
 
 export const STEPS = [
+  // Value first, connection later: the seller sees the AI work on their own product
+  // before being asked to log in to a chat app.
   { id: 'account', title: 'Create your account', min: 0 },
-  {
-    id: 'channel', title: 'Connect a chat app', time: '1 min', min: 1, cta: 'Connect', screen: 'channels',
-    why: 'Your AI answers customers where they already message you.',
-    help: 'TobSar reads new messages from your Facebook Page, Instagram, Telegram or TikTok and replies for you. You log in once, inside this app. We never post or message anyone without your OK, and you can disconnect anytime.',
-  },
   {
     id: 'product', title: 'Add 1 product', time: '1 min', min: 1, cta: 'Add a product', screen: 'newproduct',
     why: 'Your AI can quote its price and stock to customers.',
     help: 'One product is enough to start. Take a photo and AI fills in the name and details. You only add the price. Add the rest of your products later.',
+  },
+  {
+    id: 'test', title: 'Watch your AI reply', time: '1 min', min: 1, cta: 'Try it', screen: 'testchat',
+    why: 'A sample customer asks. Your AI writes the reply. You tap Send.',
+    help: 'This is practice. The customer is pretend and nobody else sees this chat. Your AI writes each reply from your product and shop answers. You can edit it, then tap Send.',
   },
   {
     id: 'knowledge', title: 'Answer 3 quick questions', time: '2 min', min: 2, cta: 'Start', screen: 'quickfacts',
@@ -29,9 +32,9 @@ export const STEPS = [
     help: 'We ask one question at a time and show you an example answer. Tap a suggestion or type your own. Your AI uses these answers word for word.',
   },
   {
-    id: 'test', title: 'Send a test message', time: '30 sec', min: 0.5, cta: 'Try it', screen: 'testchat',
-    why: 'See how your AI replies before customers do.',
-    help: 'This is a private chat between you and your AI. Customers never see it. Ask what your customers usually ask, like “How much is delivery?”.',
+    id: 'channel', title: 'Connect a chat app', time: '1 min', min: 1, cta: 'Connect', screen: 'channels',
+    why: 'Now real customers can reach your AI where they already message you.',
+    help: 'TobSar reads new messages from your Facebook Page, Instagram, Telegram or TikTok and replies for you. You log in once, inside this app. We never post or message anyone without your OK, and you can disconnect anytime.',
   },
   {
     id: 'ai', title: 'Turn on your AI', time: '10 sec', min: 0.2, cta: 'Turn on', action: 'ai',
@@ -54,7 +57,7 @@ const REMINDER = {
   channel: ['Your AI can’t answer customers yet', 'Connect Facebook in about 1 minute so your AI can start replying.'],
   product: ['Add 1 product for your AI', 'Snap a photo so your AI can quote the price. About 1 minute.'],
   knowledge: ['3 quick questions left', 'Tell your AI your prices, delivery and location. About 2 minutes.'],
-  test: ['See how your AI replies', 'Send it a private test message. 30 seconds.'],
+  test: ['See your AI reply', 'Watch it answer a sample customer. 1 minute.'],
   ai: ['One tap left', 'Turn on your AI and it starts replying to customers.'],
 };
 
@@ -402,73 +405,27 @@ export function QuickFacts({ s, set, back, openHelp }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 5. Private test chat                                                */
+/* 5. Simulated customer chat: watch the AI reply, tap Send             */
 /* ------------------------------------------------------------------ */
 
-function aiReply(text, s) {
-  const t = text.toLowerCase();
-  const pick = (id) => s.facts[id];
-  if (/deliver|ship|ដឹក/.test(t)) return pick('delivery') ? [pick('delivery'), null] : [null, 'delivery'];
-  if (/where|location|address|shop|នៅ/.test(t)) return pick('location') ? [pick('location'), null] : [null, 'location'];
-  if (/price|much|cost|\$|ថ្លៃ/.test(t)) return pick('prices') ? [pick('prices'), null] : [null, 'prices'];
-  if (/hi|hello|សួស្តី/.test(t)) return ['Hello! 👋 How can I help you today?', null];
-  return [null, 'other'];
-}
-
 export function TestChat({ s, set, back, push }) {
-  const [msgs, setMsgs] = useState([{ from: 'ai', text: 'Hi! I’m your shop’s AI. Ask me what customers usually ask.' }]);
-  const [text, setText] = useState('');
-  const [typing, setTyping] = useState(false);
-  const endRef = useRef();
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs, typing]);
-
-  const sendMsg = (q) => {
-    if (!q.trim() || typing) return;
-    setMsgs((m) => [...m, { from: 'me', text: q }]);
-    setText('');
-    setTyping(true);
-    setTimeout(() => {
-      const [answer, missing] = aiReply(q, s);
-      setTyping(false);
-      setMsgs((m) => [...m, answer
-        ? { from: 'ai', text: answer }
-        : { from: 'ai', text: 'Good question! Let me check with the shop owner and get back to you.', missing }]);
-      if (!s.steps.test) {
-        set({ steps: { ...s.steps, test: true } });
-        track('step_completed', { step: 'test', answered: !!answer });
-      }
-    }, 900);
+  const onSent = () => {
+    if (s.steps.test) return;
+    set({ steps: { ...s.steps, test: true } });
+    track('step_completed', { step: 'test' });
   };
-
   return (
     <>
-      <Header title="Test your AI" onBack={back} />
-      <div className="tc-note"><Lock size={12} /> Private test. Customers never see this chat.</div>
-      <div className="scroll tc">
-        {msgs.map((m, n) => (
-          <div key={n} className={`tc-row ${m.from}`}>
-            {m.from === 'ai' && <span className="tc-av"><Bot size={14} /></span>}
-            <div>
-              <div className={`bub ${m.from === 'me' ? 'out' : 'in'}`}>{m.text}</div>
-              {m.missing && m.missing !== 'other' && (
-                <button className="tc-miss" onClick={() => push('quickfacts')}>Your AI didn’t know this. Teach it <ChevronRight size={12} /></button>
-              )}
-            </div>
+      <Header title="Watch your AI reply" onBack={back} />
+      <div className="tc-note"><Lock size={12} /> Practice chat. The customer is pretend.</div>
+      <ChatSim s={s} push={push} turns={[TURN_AVAILABLE, TURN_DELIVERY, TURN_LOCATION]} onSent={onSent}
+        doneNode={(
+          <div className="sim-done">
+            <b><Sparkles size={15} /> Nice. That’s how your AI helps</b>
+            <p>Anything it didn’t know, you can teach it in the next step.</p>
+            <button className="btn blue" onClick={back}>Next step</button>
           </div>
-        ))}
-        {typing && <div className="tc-row ai"><span className="tc-av"><Bot size={14} /></span><div className="bub in typing"><i /><i /><i /></div></div>}
-        <div ref={endRef} />
-      </div>
-      <div className="tc-foot">
-        <div className="chips" style={{ padding: '0 0 10px' }}>
-          {['How much is delivery?', 'Where is your shop?', 'How much is this?'].map((c) => <button key={c} className="chip" onClick={() => sendMsg(c)}>{c}</button>)}
-        </div>
-        <div className="row">
-          <input className="tc-in" placeholder="Type like a customer…" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && sendMsg(text)} />
-          <button className="tc-send" onClick={() => sendMsg(text)} aria-label="Send"><Send size={17} /></button>
-        </div>
-        {s.steps.test && <button className="btn blue" style={{ marginTop: 10 }} onClick={back}>Looks good, next step</button>}
-      </div>
+        )} />
     </>
   );
 }
